@@ -49,3 +49,15 @@ def test_self_trade_counted_once():
 def test_empty_page():
     with pytest.raises(ValueError, match="No order-book"):
         summarize([])
+
+
+def test_offline_example_matches_published_score(monkeypatch, capsys):
+    import json
+    from detection.demo import main
+
+    monkeypatch.setattr("sys.argv", ["demo"])
+    main()
+    result, _ = json.JSONDecoder().raw_decode(capsys.readouterr().out)
+    assert result["score"] == 56
+    assert result["wallet_trades"] == 6
+    assert result["method"] == "heuristic"
