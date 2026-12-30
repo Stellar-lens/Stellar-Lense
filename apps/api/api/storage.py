@@ -53,6 +53,14 @@ class LiveBackend:
 
     def meta(self) -> dict:
         store, run = self._run()
+        from datetime import datetime, timezone, timedelta
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+        coverage = store.coverage()
+        for item in coverage.values():
+            when = item["newest_trade_time"]
+            item["stale"] = not when or datetime.fromisoformat(when) < cutoff
+        degraded = (not run["data_as_of"] or run["data_as_of"] < cutoff or
+                    any(c["stale"] or c["status"] != "ok" for c in coverage.values()))
         model = (
             {"model_id": run["model_id"], "trained_on": run["model_trained_on"]}
             if run["model_id"]
@@ -72,7 +80,8 @@ class LiveBackend:
                 "window_start": run["window_start"],
                 "window_end": run["window_end"],
             },
-            "notice": None,
+            "coverage": coverage,
+            "notice": "Stale or incomplete coverage. Check /meta before using these scores." if degraded else None,
         }
 
     def known_pairs(self) -> list[str]:

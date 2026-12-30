@@ -43,6 +43,7 @@ def load_historical_trades(
     lookback_days: int | None = None,
     *,
     since: datetime | None = None,
+    cursor: str | None = None,
     max_records: int | None = None,
     horizon_url: str | None = None,
     client: httpx.Client | None = None,
@@ -57,13 +58,16 @@ def load_historical_trades(
     lookback_days = lookback_days or settings.trade_history_lookback_days
     cutoff = datetime.now(timezone.utc) - timedelta(days=lookback_days)
     if since is not None:
-        cutoff = max(cutoff, _utc(since))
+        cutoff = _utc(since)  # explicit incremental boundary takes precedence
     params: dict[str, str | int] = {"limit": PAGE_LIMIT, "order": "desc"}
     if base_asset:
         params.update(_asset_params("base", base_asset))
     if counter_asset:
         params.update(_asset_params("counter", counter_asset))
 
+    if cursor:
+        params["cursor"] = cursor
+    seen = set()
     records: list[dict] = []
     url: str | None = f"{horizon_url or settings.horizon_url}/trades"
     owns_client = client is None
@@ -82,10 +86,18 @@ def load_historical_trades(
                 stale = close_time <= cutoff if since is not None else close_time < cutoff
                 if stale:
                     return _to_dataframe(records)
+                if record["id"] in seen:
+                    continue
+                seen.add(record["id"])
                 records.append(record)
                 if max_records is not None and len(records) >= max_records:
-                    return _to_dataframe(records)
-            url = payload["_links"]["next"]["href"]
+                    frame = _to_dataframe(records)
+                    frame.attrs["resume"] = str(record.get("paging_token") or record["id"])
+                    return frame
+            next_url = payload["_links"]["next"]["href"]
+            if url == next_url:
+                raise ValueError("Horizon cursor did not advance")
+            url = next_url
             params = {}
     finally:
         if owns_client:

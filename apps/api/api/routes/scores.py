@@ -29,3 +29,13 @@ def get_score(wallet: str, pair: str) -> RiskScore:
     if result is None:
         raise HTTPException(status_code=404, detail=f"No score for wallet {wallet} on {pair}")
     return RiskScore.from_storage_result(result)
+
+
+@router.get("/{wallet}", response_model=list[RiskScore])
+def across_pairs(wallet: str) -> list[RiskScore]:
+    """All observed scores for this account in the current snapshot."""
+    if not _STELLAR_ACCOUNT.fullmatch(wallet):
+        raise HTTPException(status_code=400, detail="Invalid Stellar account ID format")
+    data = backend()
+    return [RiskScore.from_storage_result(result) for pair in data.known_pairs()
+            if (result := data.wallet_score(wallet, pair)) is not None]

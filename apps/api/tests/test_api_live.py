@@ -11,7 +11,7 @@ from ingestion.data_models import Asset, Trade
 from pipeline.jobs import Pair, PairConfig, score
 from pipeline.store import Store
 
-NOW = datetime(2026, 11, 9, 12, 0, tzinfo=timezone.utc)
+NOW = datetime.now(timezone.utc).replace(microsecond=0)
 XLM = Asset(code="XLM")
 USDC = Asset(code="USDC", issuer="GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")
 PAIR = Pair("XLM", "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")
@@ -68,6 +68,7 @@ def live_db(tmp_path, monkeypatch):
 def _populate(db):
     store = Store(db)
     store.insert_trades(PAIR.id, trades_to_frame(_trades()))
+    store.record_ingest(PAIR.id, NOW, 30, 30, "ok")
     store.save_market(
         PAIR.id,
         {
@@ -97,6 +98,7 @@ def test_live_endpoints_serve_stored_scores(live_db):
     assert meta["data_as_of"].startswith((NOW - timedelta(minutes=62)).strftime("%Y-%m-%dT%H:%M"))
     assert meta["scoring"]["method"] == "heuristic"
     assert meta["notice"] is None
+    assert client.get("/v1/health").status_code == 200
 
     ranking = client.get("/assets/risk-ranking").json()
     assert [r["asset_pair"] for r in ranking] == [PAIR.id]
@@ -121,3 +123,11 @@ def test_live_unknown_pair_and_wallet(live_db):
     assert client.get("/assets/XLM/NOPE:GX/scores").status_code == 404
     assert client.get(f"/score/{'G' + 'Z' * 55}/{PAIR.id}").status_code == 404
     assert client.get("/market/XLM/NOPE:GX").status_code == 404
+
+
+def test_last_good_data_served_with_warning_when_refresh_fails(live_db):
+    _populate(live_db)
+    Store(live_db).record_ingest(PAIR.id, NOW, 0, 0, "error")
+    assert client.get("/v1/health").status_code == 503
+    assert client.get("/v1/meta").json()["coverage"][PAIR.id]["status"] == "error"
+    assert client.get("/v1/assets/risk-ranking").json()[0]["asset_pair"] == PAIR.id

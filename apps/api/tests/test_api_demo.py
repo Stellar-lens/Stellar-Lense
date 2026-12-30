@@ -148,3 +148,16 @@ def test_scores_are_labelled_heuristic():
     for r in client.get(f"/assets/{pair}/scores").json():
         assert r["method"] == "heuristic"
         assert r["model"] is None
+
+
+def test_v1_points_and_wallet_search():
+    wallet = next(iter(storage.wallets_for_pair(storage.known_pairs()[0])))
+    response = client.get(f"/v1/score/{wallet}")
+    assert response.status_code == 200
+    scores = response.json()
+    assert scores
+    for row in scores:
+        assert row["wallet"] == wallet
+        assert row["confidence"] is None
+        assert round(sum(row["points"].values())) == row["score"]
+    assert client.get("/v1/health").json()["mode"] == "demo"

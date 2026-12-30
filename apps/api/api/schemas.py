@@ -3,6 +3,8 @@
 from datetime import datetime
 from typing import Literal
 
+from detection.scoring import contributions
+
 from pydantic import BaseModel, ConfigDict
 
 
@@ -47,7 +49,8 @@ class RiskScore(BaseModel):
     model: ModelInfo | None = None
     benford_flag: bool
     ml_flag: bool
-    confidence: float
+    confidence: None = None  # deprecated, no calibrated probability available
+    points: dict[str, float] | None = None
     trade_count: int
     timestamp: datetime
     features: dict[str, float]
@@ -66,7 +69,7 @@ class RiskScore(BaseModel):
             model=result["model"],
             benford_flag=result["benford_flag"],
             ml_flag=result["ml_flag"],
-            confidence=result["confidence"],
+            points=contributions(result["features"], result["benford"]) if result["method"] == "heuristic" else None,
             trade_count=result["trade_count"],
             timestamp=result["timestamp"],
             features=result["features"],
@@ -130,6 +133,7 @@ class Meta(BaseModel):
     data_as_of: datetime | None
     scored_at: datetime | None
     last_ingest: datetime | None
+    coverage: dict[str, dict] | None = None
     pairs_tracked: int
     scoring: ScoringInfo
     notice: str | None = None

@@ -26,12 +26,7 @@ export function AppNav() {
             ))}
           </nav>
         </div>
-        <button
-          type="button"
-          className="rounded-md border border-border px-3 py-1.5 text-label text-text transition-colors hover:border-accent hover:text-accent"
-        >
-          Connect Wallet
-        </button>
+        <a href="https://github.com/Stellar-lens/Stellar-Lense" className="hidden text-label text-muted sm:block">Source code</a>
       </div>
     </header>
   );

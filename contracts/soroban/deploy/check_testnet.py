@@ -41,7 +41,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     found = []
-    for pair in load_pairs().pairs:
+    pairs = load_pairs().pairs
+    for pair in pairs:
         aggregate = registry.get_pair_score(pair.id)
         if aggregate:
             found.append((pair.id, aggregate))
@@ -54,6 +55,10 @@ def main(argv: list[str] | None = None) -> int:
     newest = max(a["as_of"] for _, a in found)
     age_hours = (time.time() - newest) / 3600
     print(f"{len(found)} pairs published; newest data is {age_hours:.1f}h old")
+    stale = [pair for pair, row in found if time.time() - row["as_of"] > args.max_age_hours * 3600]
+    if stale or len(found) != len(pairs):
+        print(f"stale pairs: {stale}, missing: {len(pairs) - len(found)}", file=sys.stderr)
+        return 1
     if age_hours > args.max_age_hours:
         print(f"newest published data is older than {args.max_age_hours}h: is the publisher running?", file=sys.stderr)
         return 1

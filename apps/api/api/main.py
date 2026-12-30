@@ -11,10 +11,10 @@ from api.storage import NoDataYet
 app = FastAPI(
     title="StellarLense API",
     description=(
-        "Hybrid on-chain fraud detection for the Stellar DEX. "
+        "Exploratory trading-pattern analysis for the Stellar DEX. "
         "Exposes StellarLense Risk Scores, alerts, and asset risk rankings."
     ),
-    version="0.1.0",
+    version="0.2.0",
 )
 
 # Public read-only API consumed directly from the browser by apps/web (and
@@ -35,6 +35,19 @@ app.include_router(alerts.router)
 app.include_router(assets.router)
 app.include_router(market.router)
 app.include_router(meta.router)
+
+
+for route in (scores, alerts, assets, market, meta):
+    app.include_router(route.router, prefix="/v1")
+
+
+@app.get("/v1/health", tags=["health"])
+def readiness():
+    from api.storage import backend
+    info = backend().meta()
+    if info["mode"] == "live" and info["notice"]:
+        raise NoDataYet(info["notice"])
+    return {"status": "ok", "mode": info["mode"]}
 
 
 @app.exception_handler(NoDataYet)

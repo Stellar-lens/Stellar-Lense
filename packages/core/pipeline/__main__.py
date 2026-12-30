@@ -29,6 +29,7 @@ the first two are set):
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timedelta, timezone
 import logging
 import os
 import sys
@@ -58,7 +59,7 @@ def _publisher_configured() -> bool:
     return bool(os.environ.get("REGISTRY_CONTRACT_ID") and os.environ.get("PUBLISHER_SECRET"))
 
 
-def _publish(store: Store) -> None:
+def _publish(store: Store) -> bool:
     if not _publisher_configured():
         raise SystemExit("set REGISTRY_CONTRACT_ID and PUBLISHER_SECRET to publish")
     from stellar_sdk import Keypair
@@ -77,8 +78,22 @@ def _publish(store: Store) -> None:
             top_k=int(_env_float("PUBLISH_TOP_K", 10)),
         )
         logging.info("publish: %s", result)
-    except Exception as exc:  # keep the ingest/score loop alive
-        logging.error("publish failed: %r", exc)
+        return result["status"] in {"published", "already_published"}
+    except Exception as exc:
+        logging.error("publish failed (%s)", type(exc).__name__)
+        return False
+
+
+def healthy(store, config):
+    run = store.latest_score_run()
+    coverage = store.coverage()
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=_env_float("MAX_AGE_HOURS", 24))
+    return bool(run and run["data_as_of"] and run["data_as_of"] >= cutoff and
+                run["finished_at"] >= cutoff and all(
+                    coverage.get(p.id, {}).get("status") == "ok" and
+                    coverage[p.id]["newest_trade_time"] and
+                    datetime.fromisoformat(coverage[p.id]["newest_trade_time"]) >= cutoff
+                    for p in config.pairs))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -90,24 +105,31 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
     db_path = os.environ.get("DB_PATH", "./data/stellar_lense.db")
+    config = load_pairs(os.environ.get("PAIRS_FILE", DEFAULT_PAIRS_FILE))
     if args.command == "healthcheck":
         if not os.path.exists(db_path):
             return 1
-        return 0 if Store(db_path, readonly=True).latest_score_run() else 1
+        return 0 if healthy(Store(db_path, readonly=True), config) else 1
 
     store = Store(db_path)
-    config = load_pairs(os.environ.get("PAIRS_FILE", DEFAULT_PAIRS_FILE))
     model = _load_model() if args.command in ("score", "run") else None
 
     while True:
+        ok = True
         if args.command in ("ingest", "run"):
-            ingest(
+            summary = ingest(
                 store,
                 config,
                 lookback_hours=_env_float("LOOKBACK_HOURS", 24),
-                max_trades_per_pair=int(_env_float("MAX_TRADES_PER_PAIR", 20_000)),
+                max_trades_per_pair=int(_env_float("MAX_TRADES_PER_PAIR", 100_000)),
             )
-        if args.command in ("score", "run"):
+            ok = all("error" not in item and not item.get("partial") for item in summary.values())
+            if not ok:
+                logging.warning("Incomplete ingestion. Retaining previous snapshot.")
+        if args.command == "score":
+            coverage = store.coverage()
+            ok = all(coverage.get(p.id, {}).get("status") == "ok" for p in config.pairs)
+        if ok and args.command in ("score", "run"):
             result = score(
                 store,
                 config,
@@ -116,10 +138,11 @@ def main(argv: list[str] | None = None) -> int:
                 model_bundle=model,
             )
             logging.info("score run %s complete; data as of %s", result["run_id"], result["data_as_of"])
-        if args.command == "publish" or (args.command == "run" and _publisher_configured()):
-            _publish(store)
+            ok = result["usable"]
+        if ok and (args.command == "publish" or (args.command == "run" and _publisher_configured())):
+            ok = healthy(store, config) and _publish(store)
         if not args.every:
-            return 0
+            return 0 if ok else 1
         time.sleep(args.every)
 
 

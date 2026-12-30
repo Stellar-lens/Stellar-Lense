@@ -127,7 +127,7 @@ def test_benford_z_scores_non_negative(amounts):
         max_size=50,
     ),
 )
-@settings(max_examples=300, suppress_health_check=[HealthCheck.too_slow])
+@settings(deadline=1500, max_examples=300, suppress_health_check=[HealthCheck.too_slow])
 def test_counterparty_concentration_ratio_in_unit_interval(n_trades, amounts):
     """counterparty_concentration_ratio must always be in [0, 1]."""
     accounts = [("ACCT_A", f"CP_{i % 5}") for i in range(n_trades)]

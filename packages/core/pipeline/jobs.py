@@ -20,7 +20,7 @@ from typing import Any
 
 import httpx
 
-from detection.scoring import score_wallet, wallets_in
+from detection.scoring import score_wallet
 from ingestion.historical_loader import load_historical_trades
 from ingestion.market_data import load_market_snapshot
 from pipeline.store import Store
@@ -60,7 +60,7 @@ def ingest(
     store: Store,
     config: PairConfig,
     lookback_hours: float = 24.0,
-    max_trades_per_pair: int = 20_000,
+    max_trades_per_pair: int = 100_000,
     retention_days: float = 7.0,
     client: httpx.Client | None = None,
     now: datetime | None = None,
@@ -74,17 +74,37 @@ def ingest(
         for pair in config.pairs:
             started = datetime.now(timezone.utc)
             newest = store.newest_trade_time(pair.id)
-            since = max(newest, window_start) if newest else window_start
+            cursor, boundary = store.checkpoint(pair.id)
+            since = max(boundary or newest or window_start, window_start)
             try:
                 trades = load_historical_trades(
                     pair.base,
                     pair.counter,
-                    since=since,
+                    since=since, cursor=cursor,
                     max_records=max_trades_per_pair,
                     horizon_url=config.horizon_url,
                     client=client,
                 )
+                # Save the cursor only after the page commits. Replaying is safe by trade ID.
+                resume = trades.attrs.get("resume")
+                if resume and resume == cursor:
+                    raise ValueError("Backfill cursor stalled")
+                # Reserve the original boundary before any writes, including on crashes.
+                if resume and not cursor:
+                    with store.connect() as conn:
+                        conn.execute("INSERT OR REPLACE INTO backfill VALUES (?, ?, ?)",
+                                     (pair.id, "", since.isoformat()))
                 inserted = store.insert_trades(pair.id, trades)
+                with store.connect() as conn:
+                    if resume:
+                        conn.execute("INSERT OR REPLACE INTO backfill VALUES (?, ?, ?)",
+                                     (pair.id, resume, since.isoformat()))
+                    else:
+                        conn.execute("DELETE FROM backfill WHERE pair=?", (pair.id,))
+                if resume:
+                    store.record_ingest(pair.id, started, len(trades), inserted, "partial")
+                    summary[pair.id] = {"partial": True, "inserted": inserted}
+                    continue
                 snapshot = load_market_snapshot(
                     pair.base, pair.counter, now=now, horizon_url=config.horizon_url, client=client
                 )
@@ -129,11 +149,23 @@ def score(
             if trades.empty:
                 summary["pairs"][pair.id] = {"wallets": 0, "trades": 0}
                 continue
+            trades = trades[trades["ledger_close_time"] <= now]
+            if trades.empty:
+                summary["pairs"][pair.id] = {"wallets": 0, "trades": 0}
+                continue
             newest = trades["ledger_close_time"].max().to_pydatetime()
             data_as_of = max(data_as_of, newest) if data_as_of else newest
             results = []
-            for wallet in wallets_in(trades):
-                result = score_wallet(trades, wallet, model_bundle=model_bundle)
+            # Group once instead of scanning every trade for every account.
+            by_wallet = {}
+            for index, row in zip(trades.index, trades.itertuples()):
+                for account in {row.base_account, row.counter_account}:
+                    if account:
+                        by_wallet.setdefault(account, []).append(index)
+            for wallet, indices in by_wallet.items():
+                if len(indices) < min_trades:
+                    continue
+                result = score_wallet(trades.loc[indices], wallet, model_bundle=model_bundle)
                 if result["trade_count"] >= min_trades:
                     results.append(result)
             store.save_scores(run_id, pair.id, results)
@@ -142,6 +174,8 @@ def score(
     except Exception:
         store.finish_score_run(run_id, "error", data_as_of)
         raise
-    store.finish_score_run(run_id, "ok", data_as_of)
+    usable = any(p["wallets"] for p in summary["pairs"].values())
+    store.finish_score_run(run_id, "ok" if usable else "empty", data_as_of)
+    summary["usable"] = usable
     summary["data_as_of"] = data_as_of
     return summary

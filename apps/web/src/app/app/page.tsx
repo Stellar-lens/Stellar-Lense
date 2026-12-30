@@ -22,7 +22,7 @@ export default async function OverviewPage() {
         and volume come from Horizon trade aggregations.
       </p>
 
-      <table className="mt-5 w-full border-collapse text-left">
+      <div className="overflow-x-auto"><table className="mt-5 w-full border-collapse text-left">
         <thead>
           <tr className="border-b border-border text-label text-muted">
             <th className="py-2 pr-4 font-normal">#</th>
@@ -81,13 +81,13 @@ export default async function OverviewPage() {
                 <td
                   className={`py-2.5 text-right text-data-base ${clean ? "text-muted" : "text-flag"}`}
                 >
-                  {clean ? "Clean" : `${r.flagged_wallets} Flagged`}
+                  {clean ? "No flags" : `${r.flagged_wallets} Flagged`}
                 </td>
               </tr>
             );
           })}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }

@@ -11,7 +11,7 @@ const poppins = Poppins({
 export const metadata: Metadata = {
   title: "Stellar Lense",
   description:
-    "Wash-trading detection for the Stellar DEX — Benford's Law + ensemble ML.",
+    "Explore Stellar DEX trade patterns and explainable wallet risk signals.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

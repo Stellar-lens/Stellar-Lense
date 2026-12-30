@@ -52,7 +52,7 @@ def plan(store: Store, top_k: int = 10) -> dict[str, Any] | None:
                         "wallet": s["wallet"],
                         "pair": pair,
                         "score": s["score"],
-                        "confidence": round(s["confidence"]),
+                        "confidence": 0,  # uncalibrated legacy field
                         "method": s["method"],
                         "as_of": _epoch(s["timestamp"]),
                     }

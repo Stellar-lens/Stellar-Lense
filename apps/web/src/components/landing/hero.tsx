@@ -6,16 +6,15 @@ export function Hero() {
     <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-14 md:grid-cols-2 md:py-20">
       <div>
         <h1 className="animate-rise text-h1 text-text">
-          See through the wash trades.
+          Investigate Stellar DEX trading patterns.
         </h1>
         <p
           className="animate-rise mt-4 max-w-md text-body text-muted"
           style={{ animationDelay: "80ms" }}
         >
-          Stellar Lense scores every wallet and trading pair on the Stellar
-          DEX for wash-trading risk — Benford&apos;s Law statistics, an ML
-          ensemble, and graph-based ring detection, published on-chain
-          through a Soroban smart contract.
+          Inspect wallet activity across selected Stellar markets. Explore
+          Horizon trades, see how each signal contributes to a score, and
+          verify published snapshots on Soroban testnet.
         </p>
         <div
           className="animate-rise mt-6 flex items-center gap-6"

@@ -140,6 +140,7 @@ def submit(server: SorobanServer, tx, signer: Keypair, timeout: float = 90.0) ->
     while time.time() < deadline:
         result = server.get_transaction(sent.hash)
         if result.status == GetTransactionStatus.SUCCESS:
+            print(f"Confirmed transaction: {sent.hash}")
             return sent.hash
         if result.status == GetTransactionStatus.FAILED:
             raise SorobanError(f"transaction {sent.hash} failed: {result.result_xdr}")

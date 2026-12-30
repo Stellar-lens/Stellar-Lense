@@ -11,10 +11,10 @@ export function Nav() {
           <a href="#how-it-works" className="text-muted transition-colors hover:text-text">
             [Product]
           </a>
-          <Link href="/docs" className="text-muted transition-colors hover:text-text">
+          <Link href="https://github.com/Stellar-lens/Stellar-Lense/blob/main/docs/operations.md" className="text-muted transition-colors hover:text-text">
             [Docs]
           </Link>
-          <Link href="/app" className="text-muted transition-colors hover:text-text">
+          <Link href="https://github.com/Stellar-lens/Stellar-Lense/blob/main/deployments/testnet.json" className="hidden sm:inline text-muted transition-colors hover:text-text">
             [Risk Registry]
           </Link>
           <Link

@@ -3,7 +3,7 @@ name: CI
 # The single required check for branch protection on main: every PR runs
 # the same `make lint-all` / `make test-all` a contributor would run
 # locally, so "CI is green" and "it works on my machine" mean the same
-# thing. See infra/ci/README.md and docs/stellar-lens-project-plan.md §2/§6.
+# thing. See infra/ci/README.md.
 
 on:
   pull_request:
@@ -75,3 +75,16 @@ jobs:
 
       - name: make test-all
         run: make test-all
+
+      - name: Build dashboard and smoke-test demo against the API
+        env:
+          DEMO_MODE: "1"
+          API_URL: http://127.0.0.1:8000
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          pnpm --filter @stellar-lense/web build
+          (cd apps/api && uv run --locked uvicorn api.main:app --port 8000) &
+          pnpm --filter @stellar-lense/web start &
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/health
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/ >/dev/null
+          python3 scripts/smoke.py

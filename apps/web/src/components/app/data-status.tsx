@@ -26,6 +26,9 @@ export async function DataStatus() {
 
   return (
     <>
+      {meta.mode === "live" && meta.notice && (
+        <div role="alert" className="bg-flag px-6 py-2 text-body-sm text-bg">{meta.notice}</div>
+      )}
       {meta.mode === "demo" && (
         <div role="alert" className="bg-flag px-6 py-2 text-body-sm font-medium text-bg">
           DEMO MODE: {meta.notice ?? "synthetic data, not Stellar network data."}

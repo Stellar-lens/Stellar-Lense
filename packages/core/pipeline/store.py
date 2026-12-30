@@ -42,6 +42,10 @@ CREATE TABLE IF NOT EXISTS trades (
 );
 CREATE INDEX IF NOT EXISTS trades_pair_time ON trades (pair, ledger_close_time);
 
+CREATE TABLE IF NOT EXISTS backfill (
+    pair TEXT PRIMARY KEY, cursor TEXT NOT NULL, cutoff TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS ingest_runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     pair TEXT NOT NULL,
@@ -184,6 +188,17 @@ class Store:
                 "INSERT OR IGNORE INTO trades VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", rows
             )
             return conn.total_changes - before
+
+    def checkpoint(self, pair: str):
+        with self.connect() as conn:
+            row = conn.execute("SELECT cursor, cutoff FROM backfill WHERE pair=?", (pair,)).fetchone()
+        return (row[0], _dt(row[1])) if row else (None, None)
+
+    def coverage(self) -> dict:
+        with self.connect() as conn:
+            rows = conn.execute("""SELECT pair, status, finished_at, newest_trade_time FROM ingest_runs
+                WHERE id IN (SELECT MAX(id) FROM ingest_runs GROUP BY pair)""")
+            return {r["pair"]: dict(r) for r in rows}
 
     def newest_trade_time(self, pair: str) -> datetime | None:
         with self.connect() as conn:
@@ -364,7 +379,7 @@ class Store:
             query += " AND wallet = ?"
             params.append(wallet)
         with self.connect() as conn:
-            rows = [dict(r) for r in conn.execute(query + " ORDER BY score DESC", params)]
+            rows = [dict(r) for r in conn.execute(query + " ORDER BY score DESC, pair, wallet", params)]
         return [self._decode_score(r) for r in rows]
 
     @staticmethod

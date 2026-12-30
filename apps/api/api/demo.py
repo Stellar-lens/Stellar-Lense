@@ -99,7 +99,7 @@ def compute_risk_score(wallet: str, pair_id: str) -> dict:
     trades = trades_for_pair(pair_id)
     result = score_wallet(trades, wallet)
     result["asset_pair"] = pair_id
-    result["timestamp"] = ALL_TRADES[-1].ledger_close_time
+    result["timestamp"] = result["as_of"] or max(t.ledger_close_time for t in trades)
     return result
 
 
@@ -115,7 +115,7 @@ def all_scores() -> list[dict]:
 def recent_alerts(limit: int = 20) -> list[dict]:
     """Wallet/asset-pair combinations whose risk score meets ALERT_THRESHOLD."""
     flagged = [s for s in all_scores() if s["score"] >= ALERT_THRESHOLD]
-    flagged.sort(key=lambda s: s["score"], reverse=True)
+    flagged.sort(key=lambda s: (-s["score"], s["asset_pair"], s["wallet"]))
     return [to_alert(s) for s in flagged[:limit]]
 
 

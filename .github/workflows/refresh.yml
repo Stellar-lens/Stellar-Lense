@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
-      DB_PATH: ${{ runner.temp }}/market.sqlite
+      DB_PATH: /tmp/market.sqlite
     steps:
       - uses: actions/checkout@v4
         with:

@@ -36,7 +36,8 @@ export type RiskScore = {
   model: ModelInfo | null;
   benford_flag: boolean;
   ml_flag: boolean;
-  confidence: number;
+  confidence: null;
+  points: Record<string, number> | null;
   trade_count: number;
   timestamp: string;
   features: Record<string, number>;

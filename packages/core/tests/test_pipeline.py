@@ -138,3 +138,35 @@ def test_dust_trade_with_zero_amount_is_skipped_not_fatal(tmp_path):
     store = Store(tmp_path / "db.sqlite")
     summary = ingest(store, CONFIG, client=FakeHorizon(records + [dust]).client(), now=NOW)
     assert summary[PAIR.id]["inserted"] == 60
+
+
+def test_capped_backfill_resumes_and_deduplicates(tmp_path):
+    store = Store(tmp_path / "db.sqlite")
+    records = wash_and_organic(NOW)
+    fake = FakeHorizon(records)
+    for i, record in enumerate(fake.records, 1):
+        record["paging_token"] = str(i)
+    result = ingest(store, CONFIG, max_trades_per_pair=17, client=fake.client(), now=NOW)
+    assert result[PAIR.id]["partial"]
+    assert store.checkpoint(PAIR.id)[0] == "17"
+    ingest(store, CONFIG, client=fake.client(), now=NOW)
+    assert len(store.trades_for_pair(PAIR.id)) == 60
+    assert store.checkpoint(PAIR.id) == (None, None)
+
+
+def test_outage_retains_snapshot_and_fails_health(tmp_path, monkeypatch):
+    from pipeline import __main__ as cli
+    path = tmp_path / "db.sqlite"
+    store = Store(path)
+    ingest(store, CONFIG, client=_horizon().client(), now=NOW)
+    previous = score(store, CONFIG, now=NOW)
+    monkeypatch.setenv("DB_PATH", str(path))
+    monkeypatch.setattr(cli, "load_pairs", lambda _: CONFIG)
+
+    def outage(*args, **kwargs):
+        raise TimeoutError("offline")
+
+    monkeypatch.setattr("pipeline.jobs.load_historical_trades", outage)
+    assert cli.main(["run"]) == 1
+    assert cli.main(["healthcheck"]) == 1
+    assert store.latest_score_run()["id"] == previous["run_id"]
