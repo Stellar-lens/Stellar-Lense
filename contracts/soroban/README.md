@@ -8,6 +8,7 @@ rejects for soroban-sdk 21).
 |---|---|---|
 | [`contracts/stellar-lense-registry`](contracts/stellar-lense-registry) | The risk-score registry: authorised signers publish wallet and pair scores; anyone reads them or calls the `check` risk gate. | testnet, see [`/deployments/testnet.json`](../../deployments/testnet.json) |
 | [`contracts/mock-amm`](contracts/mock-amm) | Example integration: an AMM-shaped contract that refuses swaps the registry's gate rejects. | testnet (demo) |
+| [`score-demo`](contracts/score-demo) | Isolated synthetic score receipt. It does not feed the v2 registry. | [Testnet verification](../../docs/testnet.md) |
 | [`experimental/`](experimental) | The original 13.5k-line `stellar-lense-score` contract and its tooling. Separate workspace; not built by CI, not deployed. | no |
 
 ## Registry API
@@ -38,8 +39,8 @@ Pairs use the same identifier as the API, e.g.
 ## Develop, deploy, verify
 
 ```bash
-cargo test --workspace                       # registry + mock-amm tests
-cargo clippy --workspace --all-targets -- -D warnings
+(cd contracts/soroban && cargo test --workspace)
+(cd contracts/soroban && cargo clippy --workspace --all-targets -- -D warnings)
 
 # Build, deploy and initialise on testnet; writes /deployments/testnet.json.
 # Generates and friendbot-funds keys into /.secrets/testnet-keys.json
@@ -56,3 +57,9 @@ Scores get onto the registry through the pipeline: set
 `REGISTRY_CONTRACT_ID` and `PUBLISHER_SECRET` and `python -m pipeline run`
 publishes each new scoring run (pair aggregates plus the top 10 wallets per
 pair). See `packages/core/pipeline/publish.py`.
+
+The [scheduled workflow](../../.github/workflows/refresh.yml) overrides the
+local default with PUBLISH_TOP_K=0 and publishes aggregate scores only.
+A stored score is a publisher assertion. Consumers must inspect its timestamp
+and policy. The registry gate defaults to 70 while the off-chain alert count
+uses 50. See [operations](../../docs/operations.md) for freshness checks.

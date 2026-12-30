@@ -42,7 +42,7 @@ export async function DataStatus() {
         )}
         {meta.mode === "live" && meta.network && <> · Stellar {meta.network}</>}
         {" · "}
-        {meta.pairs_tracked} pairs · scored with {method}
+        {meta.pairs_tracked} {meta.pairs_tracked === 1 ? "pair" : "pairs"} · scored with {method}
       </div>
     </>
   );

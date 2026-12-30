@@ -120,3 +120,11 @@ def test_ml_path_is_labelled_with_model_identity():
     assert result["method"] == "ml"
     assert result["model"] == {"model_id": bundle["model_id"], "trained_on": "unit-test fixture"}
     assert set(result["shap"]) == set(scoring.MODEL_FEATURE_NAMES)
+
+
+@pytest.mark.parametrize("count", [29, 30, 60])
+def test_signal_points_reconstruct_score(count):
+    result = score_wallet(trades_to_frame(_wash_pair(count)), "WA")
+    points = scoring.contributions(result["features"], result["benford"])
+    assert points["benford_mad"] == (0 if count < MIN_BENFORD_SAMPLE else 15)
+    assert round(sum(points.values())) == result["score"]
