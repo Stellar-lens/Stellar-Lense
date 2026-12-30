@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "contracts/score-demo",
     "contracts/stellar-lense-score",
     "contracts/stellar-lense-aggregator",
     "contracts/stellar-lense-test-support",

@@ -13,6 +13,34 @@ transparent trade-pattern signals (counterparty concentration, round trips,
 self-matching, tight timing). Scores are served by a REST API and shown on a
 web dashboard; a Soroban contract for publishing them on-chain is in progress.
 
+## Try a score in one minute
+
+With [uv](https://docs.astral.sh/uv/) installed, run from the repository root.
+The first command needs no wallet, API server or data download beyond dependencies.
+
+```bash
+uv run --locked --package stellar-lense-core python -m detection.demo
+uv run --locked --package stellar-lense-core python -m detection.demo --live
+uv run scripts/verify_demo.py
+```
+
+The first command scores six synthetic alternating trades at **56/100**.
+The second reads one page of up to 200 public Stellar Horizon trades. It
+selects the most active wallet and issuer-qualified pair by trade count,
+excludes pool trades, removes duplicate IDs and reports invalid records.
+A small, activity-biased sample can give a legitimate market maker a high
+score. Use it to inspect the signals, never as proof of misconduct.
+
+The third command reads the synthetic score from a [separate testnet example](docs/testnet.md).
+No command signs or sends transactions. The live sample stays local.
+
+## Contribute
+
+We welcome outside contributions. Read the [contributor guide](CONTRIBUTING.md)
+and [scoped tasks](docs/backlog.md). The current system extends LedgerLens
+with one shared wallet scorer, a REST API, dashboard and reproducible
+Horizon-to-score example. The dashboard still uses synthetic trades.
+
 ## Status
 
 What works today, and what doesn't. Nothing in this table is aspirational.
@@ -32,7 +60,7 @@ What works today, and what doesn't. Nothing in this table is aspirational.
 ```mermaid
 flowchart LR
     H[Stellar Horizon /trades] --> L[core: historical_loader]
-    L --> S[core: scoring.score_wallet<br/>Benford + heuristics]
+    L -.standalone demo.-> S[core: scoring.score_wallet<br/>Benford + heuristics]
     S --> A[apps/api<br/>FastAPI]
     A --> W[apps/web<br/>Next.js dashboard]
     S -.planned.-> C[contracts/soroban<br/>risk-score registry]
@@ -68,7 +96,7 @@ wash-trading cases.
 Requires [uv](https://docs.astral.sh/uv/), Node 22 and pnpm 9.
 
 ```bash
-pnpm install && uv sync --all-packages
+pnpm install --frozen-lockfile && uv sync --all-packages
 (cd apps/api && uv run uvicorn api.main:app --port 8000) &
 pnpm --filter @stellar-lense/web dev   # http://localhost:3000
 ```
@@ -83,6 +111,8 @@ make test-all   # pytest (core + api), cargo test
 CI runs exactly these two targets on every pull request.
 
 ## History
+
+The earlier LedgerLens detection work is the basis for the scoring engine.
 
 This repository was consolidated from several earlier repositories. Code that
 nothing in the product called (federated learning, ZK proofs, GNNs, causal
