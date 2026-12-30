@@ -6,16 +6,41 @@
 
 **Wash-trading risk scores for the Stellar DEX.**
 
-Stellar Lense scores wallets trading on the Stellar DEX (SDEX) for wash-trading
-risk: two or more accounts trading the same asset back and forth to fake volume.
-Each score combines Benford's Law analysis of trade amounts with a few
-transparent trade-pattern signals (counterparty concentration, round trips,
-self-matching, tight timing). Scores are served by a REST API and shown on a
-web dashboard; a Soroban contract for publishing them on-chain is in progress.
+Stellar Lense uses public Horizon trades to help developers investigate repeated
+trading patterns on selected Stellar markets. Its scores prioritize review.
+They cannot establish wallet ownership, intent or market manipulation.
+
+![Local dashboard showing an observed XLM/USDC sample](docs/market.png)
+
+[Observed sample](docs/market-sample.md) · [Run locally](docs/operations.md) ·
+[API](apps/api/README.md) · [Python and TypeScript clients](sdk/README.md) ·
+[Contract record](deployments/testnet.json) · [Roadmap](ROADMAP.md)
+
+## Verify the scorer
+
+From the repository root with uv and Python 3.12
+
+```sh
+uv run --locked --package stellar-lense-core python -m detection.demo
+uv run --locked --package stellar-lense-core python -m detection.demo --live
+uv run scripts/verify_demo.py
+```
+
+The first command scores six synthetic trades at 56/100. The second samples
+one public Horizon page and selects the busiest wallet/pair by trade count.
+It excludes pools and removes duplicates. The third reads the synthetic
+score from a [separate contract](docs/testnet.md). No signing key is needed.
+The [scenario results](docs/scenarios.md) show why a market maker can be flagged.
+
+## Contribute
+
+We welcome independent reviews, tests, reproducible bug reports and code.
+See the [contributor guide](CONTRIBUTING.md), [issues](https://github.com/Stellar-lens/Stellar-Lense/issues),
+[security policy](SECURITY.md) and [LedgerLens credits](ATTRIBUTION.md).
 
 ## Status
 
-What works today, and what doesn't. Nothing in this table is aspirational.
+The dashboard and API run locally. Check the [refresh logs](https://github.com/Stellar-lens/Stellar-Lense/actions/workflows/refresh.yml) before relying on a testnet timestamp.
 
 | Component | Status | Notes |
 |---|---|---|
@@ -25,7 +50,7 @@ What works today, and what doesn't. Nothing in this table is aspirational.
 | Dashboard (`apps/web`) | ✅ live data | Risk ranking with real price / 24h change / volume, per-pair drill-down, alerts, "data as of" label; a banner in demo mode. |
 | Evaluation | 🟡 not yet meaningful | A reproducible script and report exist, but public on-chain data yielded only 33 labelled wallets (1 positive), so the precision/recall it reports say nothing yet. See [the report](packages/core/evaluation/REPORT.md). |
 | Optional ML model | 🟡 synthetic only | `packages/core/scripts/train_model.py` trains a random forest on synthetic data. Off by default; labelled as synthetic when on. |
-| Soroban risk-score registry (`contracts/soroban`) | ✅ on testnet | Contract `CC4SWEQBSIY7OFBBY37TZGJVDETMDIG5DVYGHPTEWJO2Q6BJK3V5EEQG` (Wasm `a71f4a018e862594…`, see [`deployments/testnet.json`](deployments/testnet.json)). The pipeline publishes each scoring run when `REGISTRY_CONTRACT_ID`/`PUBLISHER_SECRET` are set; a nightly job reads scores back. Example gated AMM: `CA2IDVGG66MSBIVXKTONRQP6FRRIHIBZBOGCHUGGYQLIIWIANC3ALE6P`. Not on mainnet. |
+| Soroban risk-score registry (`contracts/soroban`) | ✅ on testnet | Contract `CC4SWEQBSIY7OFBBY37TZGJVDETMDIG5DVYGHPTEWJO2Q6BJK3V5EEQG` (Wasm `a71f4a018e862594…`, see [`deployments/testnet.json`](deployments/testnet.json)). Publication requires an authorized testnet signer. The scheduled job publishes aggregates only when configured. A nightly check tests every pair. Example gated AMM: `CA2IDVGG66MSBIVXKTONRQP6FRRIHIBZBOGCHUGGYQLIIWIANC3ALE6P`. Not on mainnet. |
 | Validation against confirmed wash-trading cases | ⬜ not built | No confirmed real-world labels exist yet. |
 
 ## How it fits together
@@ -78,11 +103,11 @@ it completes.
 
 ```bash
 git clone https://github.com/Stellar-lens/Stellar-Lense.git && cd Stellar-Lense
-docker compose up --build
-open http://localhost:3000   # API at http://localhost:8000/docs
+docker compose up --build -d
+# Open http://localhost:3000/app once the first score run completes.
 ```
 
-`DEMO_MODE=1 docker compose up` serves hard-coded synthetic data instead.
+`DEMO_MODE=1 docker compose up -d` serves hard-coded synthetic data instead.
 To run the pieces without Docker:
 
 ```bash
@@ -99,9 +124,11 @@ make lint-all   # eslint, ruff, cargo fmt + clippy
 make test-all   # pytest (core + api), cargo test
 ```
 
-CI runs exactly these two targets on every pull request.
+CI also builds the web app and smoke-tests it against the demo API.
 
 ## History
+
+This project builds on LedgerLens. See [attribution](ATTRIBUTION.md) and [release notes](CHANGELOG.md).
 
 This repository was consolidated from several earlier repositories. Code that
 nothing in the product called (federated learning, ZK proofs, GNNs, causal

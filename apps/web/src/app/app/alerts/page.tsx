@@ -14,6 +14,7 @@ export default async function AlertsPage() {
         threshold, highest score first.
       </p>
 
+      {alerts.length === 0 && <p className="mt-4">No scores reached the review threshold in this snapshot.</p>}
       <table className="mt-5 w-full border-collapse text-left">
         <thead>
           <tr className="border-b border-border text-label text-muted">
@@ -35,7 +36,7 @@ export default async function AlertsPage() {
               </td>
               <td className="py-2.5 pr-4">
                 <Link
-                  href={`/app/assets/${encodeURIComponent(a.asset_pair)}`}
+                  href={`/app/assets/${encodeURIComponent(a.asset_pair)}?wallet=${encodeURIComponent(a.wallet)}`}
                   className="text-data-base text-muted hover:text-accent"
                 >
                   {pairSymbol(a.asset_pair)}

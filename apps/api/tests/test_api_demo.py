@@ -161,3 +161,13 @@ def test_v1_points_and_wallet_search():
         assert row["confidence"] is None
         assert round(sum(row["points"].values())) == row["score"]
     assert client.get("/v1/health").json()["mode"] == "demo"
+
+
+def test_alert_ties_respect_pair_and_wallet_before_limiting(monkeypatch):
+    rows = storage.all_scores()[:3]
+    for row in rows:
+        row["score"] = 60
+    for batch in (rows, list(reversed(rows))):
+        monkeypatch.setattr(storage, "all_scores", lambda: batch)
+        best = min(rows, key=lambda row: (row["asset_pair"], row["wallet"]))
+        assert storage.recent_alerts(1)[0]["wallet"] == best["wallet"]

@@ -32,7 +32,7 @@ cargo test -p score-demo
 
 ## Deployment limits
 
-The full `stellar-lense-score` registry remains undeployed. Its optimized
+The experimental `stellar-lense-score` remains undeployed. The smaller [v2 registry](../deployments/testnet.json) is a separate testnet deployment. Its optimized
 500,517-byte artifact exceeded the testnet RPC request body limit during
 upload simulation. It needs a smaller contract design and independent review.
 The demo has no production registry privileges, wallet attribution, score

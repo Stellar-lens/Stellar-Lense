@@ -170,3 +170,12 @@ def test_outage_retains_snapshot_and_fails_health(tmp_path, monkeypatch):
     assert cli.main(["run"]) == 1
     assert cli.main(["healthcheck"]) == 1
     assert store.latest_score_run()["id"] == previous["run_id"]
+
+
+def test_overlapping_pages_keep_distinct_ids_at_same_time():
+    rows = [trade_record(i, NOW, "GA", "GB", 100) for i in range(3)]
+    fake = FakeHorizon([rows[0], rows[1], rows[1], rows[2]], page_size=2)
+    result = load_historical_trades("XLM", USDC, since=NOW - timedelta(hours=1),
+                                    horizon_url=CONFIG.horizon_url, client=fake.client())
+    assert list(result["id"]) == ["0-0", "1-0", "2-0"]
+    assert len(fake.requests) == 3

@@ -1,36 +1,18 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Stellar Lense dashboard
 
-## Getting Started
+Use Node 22 and pnpm 9 from the repository root. Start the [API](../api/README.md)
+and confirm that http://127.0.0.1:8000/v1/health returns the expected mode.
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```sh
+pnpm install --frozen-lockfile
+API_URL=http://127.0.0.1:8000 pnpm --filter @stellar-lense/web dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000/app. Select a pair and search for an exact wallet
+address from that pair. A missing score may reflect low trade count. Demo
+mode uses synthetic trades. Live mode displays the last observation time.
+If the API is offline check API_URL, the API process and its database path.
+An empty ranking is a successful response with no eligible scores.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run `make lint-js test-js` and `pnpm --filter @stellar-lense/web build`.
+The optional news configuration is documented in .env.example.
