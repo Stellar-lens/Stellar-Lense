@@ -39,7 +39,7 @@ No command signs or sends transactions. The live sample stays local.
 We welcome outside contributions. Read the [contributor guide](CONTRIBUTING.md)
 and [scoped tasks](docs/backlog.md). The current system extends LedgerLens
 with one shared wallet scorer, a REST API, dashboard and reproducible
-Horizon-to-score example. The dashboard still uses synthetic trades.
+Horizon-to-score example. The dashboard on main still uses synthetic trades. The separate [live-data branch](https://github.com/Stellar-lens/Stellar-Lense/tree/feat/live-data) includes a SQLite ingestion pipeline and a smaller Soroban registry.
 
 ## Status
 

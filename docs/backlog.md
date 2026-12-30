@@ -34,37 +34,37 @@ Add a shell walkthrough that gets an actual pair from risk-ranking and queries i
 
 **Verification** — Run the example against the seeded API and include expected field names and an unknown-pair example.
 
-## Report the source and time range of API data
+## Expose per-pair sample coverage in the API
 
-Enhancement · `apps/api/api/main.py and storage.py`
+Enhancement · `apps/api/api/schemas.py`
 
-Add a read-only metadata endpoint for source type, trade count and oldest and newest ledger close times. Derive values from the store and describe synthetic data explicitly.
+Expose trade count, distinct wallets and share of wallets meeting the Benford minimum per pair. Keep the denominator explicit and reuse the scoring threshold.
 
-**Verification** — Test seeded and empty stores with FastAPI TestClient and document the response schema.
+**Verification** — Test an empty pair and a mix of wallets above and below the threshold. Include a response example.
 
-## Replace synthetic market columns with observed trade statistics
+## Warn when ranking comparisons use very different sample sizes
 
-Enhancement · `apps/web/src/lib/placeholder-market.ts and apps/api`
+Enhancement · `apps/web/src/app/app`
 
-Define a trailing 24-hour window relative to a stated snapshot time. Derive last price, change and base volume from that window and show missing values explicitly.
+Show total_wallets and flagged_wallets beside averages, and add a user-controlled minimum-wallet filter with an unfiltered default. Keep the selected threshold visible.
 
-**Verification** — Cover missing prior prices, partial windows and a known price change. Verify the ranking view no longer calls the seeded placeholder generator.
+**Verification** — Check the inclusive boundary, reset action and empty results using fixed responses.
 
-## Persist Horizon cursors for resumable pair ingestion
+## Add a replay fixture for Horizon page boundaries
 
 Enhancement · `packages/core/ingestion/historical_loader.py`
 
-Add an opt-in checkpoint per network and issuer-qualified pair. Advance only after a page has been successfully written and make restarts idempotent.
+Simulate a repeated record across pages and two distinct trades at the same ledger close time. Verify traversal preserves both trades without double counting. Fix any discrepancy found.
 
-**Verification** — Simulate a failed second page, restart and assert no lost or duplicated trade IDs.
+**Verification** — Use mocked HTTP only and assert the exact IDs and page requests, including the final empty page.
 
-## Provide a validated local snapshot input for the API
+## Compare scoring windows for a wallet in an offline report
 
-Enhancement · `apps/api/api/storage.py`
+Enhancement · `packages/core/detection/scoring.py`
 
-Allow an explicit local Horizon JSON snapshot at startup through the core parser. Preserve the synthetic default, keep datasets separate and reject an invalid configured file clearly.
+Add a CLI report for a local Horizon snapshot that compares two adjacent UTC windows for one issuer-qualified pair and wallet. Show score and feature deltas with sample sizes.
 
-**Verification** — Test an issuer collision, an unreadable file and a valid snapshot with no network requests.
+**Verification** — Cover a boundary timestamp, an empty window and a change of issuer. Keep the command offline.
 
 ## Handle liquidity pool participants consistently in API aggregates
 
@@ -90,13 +90,13 @@ Provide an optional bounded time window while preserving the current cumulative 
 
 **Verification** — Cover boundary trades, empty periods and unchanged default output with a fixed timeline.
 
-## Build a labelled evaluation harness for the heuristic scorer
+## Measure sensitivity to the heuristic score weights
 
-Enhancement · `packages/core/scripts`
+Enhancement · `packages/core/detection/scoring.py`
 
-Accept an offline labelled dataset with wallet, pair, time range and provenance. Report precision, recall and confusion counts at a chosen threshold. Keep simulated results clearly identified.
+Build an offline analysis that varies one weight at a time on fixed simulated trading scenarios. Report changes in rank and threshold crossings. Preserve the production defaults.
 
-**Verification** — Use a tiny synthetic fixture with hand-checked counts and cover the no-positive-predictions case.
+**Verification** — Include a reproducible seed, a zero-change baseline and a near-threshold example. Distinguish sensitivity from measured detection accuracy.
 
 ## Add an accessible text alternative for score history charts
 
@@ -106,18 +106,18 @@ Provide a keyboard-accessible table with UTC timestamps, average and maximum sco
 
 **Verification** — Demonstrate keyboard navigation and compare the displayed values against a fixed history response.
 
-## Add a read-only Soroban score lookup example
+## Document how to distinguish the Soroban contracts across branches
 
-Enhancement · `contracts/soroban/examples`
+Enhancement · `contracts/soroban/README.md`
 
-Use the current registry interface to query a testnet score by contract ID and supported key. Document missing entries and distinguish them from zero scores.
+Compare the original score contract, the registry on feat/live-data and the synthetic score-demo example. Explain who publishes each value, its key, and its intended consumer. Link to source and deployment records where available.
 
-**Verification** — Verify against a local contract fixture with both absent and populated entries. No signing secret should be required for a read.
+**Verification** — Verify each named method against its source and clearly separate historical testnet deployments from current network availability.
 
-## Add an opt-in testnet deployment smoke check
+## Track WASM size changes before attempting testnet deployment
 
 Enhancement · `contracts/soroban/scripts`
 
-Accept a contract ID, verify the testnet network passphrase and check deployed code and initialized registry state via RPC. Provide clear failures for expired or missing contracts.
+Add a local size reporting command for release WASM artifacts. Report raw bytes, optimized bytes when available and a configurable maximum. Fail clearly when an explicitly supplied budget is exceeded.
 
-**Verification** — Test with mocked RPC responses for wrong network, absent contract and healthy deployment. Keep normal CI offline.
+**Verification** — Exercise missing files, equality and oversized fixtures. Document how to measure a build without signing or uploading anything.
