@@ -2,33 +2,33 @@
   "network": "testnet",
   "rpc_url": "https://soroban-testnet.stellar.org",
   "network_passphrase": "Test SDF Network ; September 2015",
-  "deployed_at": "2026-11-09T22:27:23+00:00",
-  "source_commit": "59c3c91cb600ea20898a6c2477714de51acc6c5f",
+  "deployed_at": "2026-12-30T12:05:07+00:00",
+  "source_commit": "424f06d25dfc487a07442ef955c3c403722d0ee1",
   "registry": {
-    "contract_id": "CC4SWEQBSIY7OFBBY37TZGJVDETMDIG5DVYGHPTEWJO2Q6BJK3V5EEQG",
-    "wasm_hash": "a71f4a018e862594fef1ec9e54c219f45b1115a13a9bb6231c582fc441f91911",
-    "wasm_size_bytes": 30515,
-    "admin": "GCKFBQSPGX7J7ZWMI4X4OAUBNS3ZEHPNTPKZHVYQBJEYMVMSFVFCPEFY",
+    "contract_id": "CC4TQFSYC6WP4TVNR33QTG6NBA4SOOHAQ3Y6A766YCQQKIYQVDVW5PZG",
+    "wasm_hash": "3ebc78701a0a2195e2a026485e11230534224fc0c81b30924c0d499ad4260a07",
+    "wasm_size_bytes": 30511,
+    "admin": "GCQKTM3T5VTGWSSG56DVILF5YMJXD76ITMSYCLHPHNA6FVJKVIXX4JCT",
     "signers": [
-      "GBA6XMPEFUFCCGTRDYECQCT4QZQFGO5QOHLJPKFJKQBD5SS5DAC3WAWX"
+      "GCJKTAVABJONUOYDBQOCGV6CQKMA77J2MMS35DKPNGLAEYR3TX5KQTUT"
     ],
     "threshold": 70,
     "transactions": {
-      "upload": "e8dd0b11aa7ac00a8b0845e8909da1f52b616ca2079ad412b3d7be400b877523",
-      "create": "c8d4abbbf0553863cde5267611c86ea07dbd7ef0e850b499d1d83466587ae99f",
-      "initialize": "25e4f3e9814932bd10e95c3d2bad0c04078a7b3b57b5a9323c40bb90cd80bf8c"
+      "upload": "9fa4b6b3003e63a488947b75b0128692d3a702245913e75f5ed25fc170b6deb9",
+      "create": "29de4dbf75f6e8b318b18eee3e894da25b42110aaa4e0c8157e98fe8cc8c0284",
+      "initialize": "73c0c00d721777e72b0979d880ebb29bd730c9ecf58fe0f4c6e63939be13b2c8"
     }
   },
   "mock_amm": {
-    "contract_id": "CA2IDVGG66MSBIVXKTONRQP6FRRIHIBZBOGCHUGGYQLIIWIANC3ALE6P",
-    "wasm_hash": "f0136cdcd5aa29d9a869d1237972acd9a83263fa85f53bdca8f42db63564b488",
-    "registry": "CC4SWEQBSIY7OFBBY37TZGJVDETMDIG5DVYGHPTEWJO2Q6BJK3V5EEQG",
+    "contract_id": "CAQ2CRV4FN2OUFNQ3IZP3NS4R5YWFIHYM26KV22PDUI62PFPBPZLGOMP",
+    "wasm_hash": "e72c2f8eb08ee9f93dc5744c8e5accecb95401b239f6926cdbd6ef0e575280da",
+    "registry": "CC4TQFSYC6WP4TVNR33QTG6NBA4SOOHAQ3Y6A766YCQQKIYQVDVW5PZG",
     "max_score": 70,
     "max_age_secs": 172800,
     "transactions": {
-      "upload": "9dcc3ba87feeec952598f49e592e52cf5014b5bd61da221b8d33eb932a239e2a",
-      "create": "bee8b0562e1dcb7b1c84164ece3437e323ac3f3169a9a4c95e4cfd60eda1a64b",
-      "initialize": "0835046c398b0ff829c3991c101356f62de5d2eab7037c69e5c17e0ae674c0ec"
+      "upload": "260007d8d9a68ac938812c42b99cb0453bf7e9d61a2dfb5dfa78a1f9f4d4462b",
+      "create": "3eaef4f8e8ce932ff43f9a092fec6608417a17c9abc692c13bdf0f11c440e080",
+      "initialize": "b561f86f5affe2cb5ddfee06e16c7565af87bdf1a535275a5d81ab96895d196a"
     }
   }
 }

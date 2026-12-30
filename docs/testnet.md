@@ -16,9 +16,9 @@ without signing. Testnet resets and ledger expiry can make this record unavailab
 | Item | Evidence |
 | --- | --- |
 | Network | Stellar testnet |
-| Contract | [CDIBRLJ5T4CJF7P6VFN6F57WLITMKWZESTF2BNVUEMDHTCYRNZUCV6OS](https://stellar.expert/explorer/testnet/contract/CDIBRLJ5T4CJF7P6VFN6F57WLITMKWZESTF2BNVUEMDHTCYRNZUCV6OS) |
-| Publisher | `GBUOOA35TSBD4ABBICGRZKUOJWJLJQIKIOCDECAJZOFOK3TCIEEYSWXK` |
-| Transactions | [Upload](https://stellar.expert/explorer/testnet/tx/80923b356a41b3070b1e609b9d09ad88eba4f6ebd326d0b717f8e0a15dd97ec6) · [Create](https://stellar.expert/explorer/testnet/tx/cfe561c92f7aee48afeda96c00a0e8cb82b74b8286e77c9a8a1f555aa90a0d7b) · [Publish](https://stellar.expert/explorer/testnet/tx/e9708bba2dbc031d04aa1559424ab17ed1f19587dfe445d2813caa40027ba707) |
+| Contract | [CB4JVT6KPYTGZWOFIVBBL3DCLTOSFVUW54MQZ2L7E2EJ2C7SMFYVARG2](https://stellar.expert/explorer/testnet/contract/CB4JVT6KPYTGZWOFIVBBL3DCLTOSFVUW54MQZ2L7E2EJ2C7SMFYVARG2) |
+| Publisher | `GCJKTAVABJONUOYDBQOCGV6CQKMA77J2MMS35DKPNGLAEYR3TX5KQTUT` |
+| Transactions | [Upload](https://stellar.expert/explorer/testnet/tx/a05535f7a90f81d9a94ad280ec45375ea75ef52e1e879309a61e9bc225e11714) · [Create](https://stellar.expert/explorer/testnet/tx/b37b3cb6e5bb87180f5992287ef81fc2c3633eba9e62c951f1d370d0c9888a2d) · [Publish](https://stellar.expert/explorer/testnet/tx/46dcea17890e8de55b162f63ca6f686e331396f4a5e8745606a88dbda469221a) |
 | WASM SHA-256 | `cfa3140992bf6c7aa0d9c7447d8e031f997952181ae83c9cf09eacdaccf93923` |
 
 To reproduce the 1,989-byte artifact with the pinned Rust toolchain, run
@@ -32,8 +32,7 @@ cargo test -p score-demo
 
 ## Deployment limits
 
-The experimental `stellar-lense-score` remains undeployed. The smaller [v2 registry](../deployments/testnet.json) is a separate testnet deployment. Its optimized
+The experimental `stellar-lense-score` remains undeployed. Its optimized
 500,517-byte artifact exceeded the testnet RPC request body limit during
 upload simulation. It needs a smaller contract design and independent review.
-The demo has no production registry privileges, wallet attribution, score
-validation beyond the numeric range, or connection to the dashboard.
+The [v2 registry](../deployments/testnet.json) is deployed separately. The same testnet signer published the demo value and the market aggregates. The demo contract only checks the numeric range and publisher authorization.

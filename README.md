@@ -14,7 +14,7 @@ They cannot establish wallet ownership, intent or market manipulation.
 
 [Observed sample](docs/market-sample.md) · [Run locally](docs/operations.md) ·
 [API](apps/api/README.md) · [Python and TypeScript clients](sdk/README.md) ·
-[Contract record](deployments/testnet.json) · [Roadmap](ROADMAP.md)
+[Contract record](deployments/testnet.json) · [Testnet transactions](docs/testnet-report.md) · [Roadmap](ROADMAP.md)
 
 ## Verify the scorer
 
@@ -50,7 +50,7 @@ The dashboard and API run locally. Check the [refresh logs](https://github.com/S
 | Dashboard (`apps/web`) | ✅ live data | Risk ranking with real price / 24h change / volume, per-pair drill-down, alerts, "data as of" label; a banner in demo mode. |
 | Evaluation | 🟡 not yet meaningful | A reproducible script and report exist, but public on-chain data yielded only 33 labelled wallets (1 positive), so the precision/recall it reports say nothing yet. See [the report](packages/core/evaluation/REPORT.md). |
 | Optional ML model | 🟡 synthetic only | `packages/core/scripts/train_model.py` trains a random forest on synthetic data. Off by default; labelled as synthetic when on. |
-| Soroban risk-score registry (`contracts/soroban`) | ✅ on testnet | Contract `CC4SWEQBSIY7OFBBY37TZGJVDETMDIG5DVYGHPTEWJO2Q6BJK3V5EEQG` (Wasm `a71f4a018e862594…`, see [`deployments/testnet.json`](deployments/testnet.json)). Publication requires an authorized testnet signer. The scheduled job publishes aggregates only when configured. A nightly check tests every pair. Example gated AMM: `CA2IDVGG66MSBIVXKTONRQP6FRRIHIBZBOGCHUGGYQLIIWIANC3ALE6P`. Not on mainnet. |
+| Soroban risk-score registry (`contracts/soroban`) | ✅ on testnet | Contract `CC4TQFSYC6WP4TVNR33QTG6NBA4SOOHAQ3Y6A766YCQQKIYQVDVW5PZG` (Wasm `3ebc78701a0a2195…`, see [`deployments/testnet.json`](deployments/testnet.json)). Publication requires an authorized testnet signer. The scheduled job publishes aggregates only when configured. A nightly check tests every pair. Example gated AMM: `CAQ2CRV4FN2OUFNQ3IZP3NS4R5YWFIHYM26KV22PDUI62PFPBPZLGOMP`. Not on mainnet. |
 | Validation against confirmed wash-trading cases | ⬜ not built | No confirmed real-world labels exist yet. |
 
 ## How it fits together

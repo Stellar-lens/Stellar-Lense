@@ -53,7 +53,23 @@ uv run --package stellar-lense-core --extra chain \
     python contracts/soroban/deploy/check_testnet.py
 ```
 
-Scores get onto the registry through the pipeline: set
+### Keep control of the testnet accounts
+
+Back up the keys in a password manager before leaving the deployment machine.
+Use `--keys` to select a private file outside the repository. The public
+[deployment record](../../deployments/testnet.json) contains only addresses.
+Check that the publisher corresponds to `registry.signers[0]` before enabling
+automation. Generating a different key does not grant it access.
+
+In GitHub, open **Settings → Secrets and variables → Actions → New repository secret**.
+Name it `PUBLISHER_SECRET` and paste only the testnet `publisher` value without
+quotes. Keep the admin key offline. Run **Actions → Stellar market refresh → Run workflow**
+on main. Confirm that **Verify every testnet pair** passed. A skipped check
+means the run provides no confirmation of publication.
+
+### Local publication
+
+Set
 `REGISTRY_CONTRACT_ID` and `PUBLISHER_SECRET` and `python -m pipeline run`
 publishes each new scoring run (pair aggregates plus the top 10 wallets per
 pair). See `packages/core/pipeline/publish.py`.
