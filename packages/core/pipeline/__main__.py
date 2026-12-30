@@ -59,11 +59,24 @@ def _publisher_configured() -> bool:
     return bool(os.environ.get("REGISTRY_CONTRACT_ID") and os.environ.get("PUBLISHER_SECRET"))
 
 
+def _publisher_key(raw: str, expected: str | None = None):
+    from stellar_sdk import Keypair
+
+    value = raw.strip()
+    if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+        value = value[1:-1].strip()
+    try:
+        signer = Keypair.from_secret(value)
+    except ValueError:
+        raise ValueError("PUBLISHER_SECRET must contain only the 56-character publisher seed") from None
+    if expected and signer.public_key != expected:
+        raise ValueError("Publisher does not match the testnet deployment signer")
+    return signer
+
+
 def _publish(store: Store) -> bool:
     if not _publisher_configured():
         raise SystemExit("set REGISTRY_CONTRACT_ID and PUBLISHER_SECRET to publish")
-    from stellar_sdk import Keypair
-
     from pipeline.publish import publish
     from pipeline.soroban import TESTNET_RPC, RegistryClient
 
@@ -71,10 +84,15 @@ def _publish(store: Store) -> bool:
         os.environ["REGISTRY_CONTRACT_ID"], rpc_url=os.environ.get("SOROBAN_RPC_URL", TESTNET_RPC)
     )
     try:
+        signer = _publisher_key(os.environ["PUBLISHER_SECRET"], os.getenv("EXPECTED_PUBLISHER"))
+    except ValueError as exc:
+        logging.error("%s", exc)
+        return False
+    try:
         result = publish(
             store,
             client,
-            Keypair.from_secret(os.environ["PUBLISHER_SECRET"]),
+            signer,
             top_k=int(_env_float("PUBLISH_TOP_K", 10)),
         )
         logging.info("publish: %s", result)

@@ -65,3 +65,20 @@ def test_publish_without_runs(tmp_path):
     assert publish(Store(tmp_path / "empty.db"), FakeRegistry(), signer=None) == {
         "status": "nothing_scored"
     }
+
+
+def test_publisher_input_and_identity():
+    import pytest
+    from pipeline.__main__ import _publisher_key
+
+    sdk = pytest.importorskip("stellar_sdk")
+    key = sdk.Keypair.random()
+    for wrapper in ("", "'", '"'):
+        raw = f"  {wrapper}{key.secret}{wrapper}\n"
+        assert _publisher_key(raw, key.public_key).public_key == key.public_key
+    with pytest.raises(ValueError, match="does not match"):
+        _publisher_key(key.secret, sdk.Keypair.random().public_key)
+    for invalid in (key.public_key, "{}", "invalid-input", '{"publisher":"' + key.secret + '"}'):
+        with pytest.raises(ValueError, match="56-character") as error:
+            _publisher_key(invalid)
+        assert invalid not in str(error.value)

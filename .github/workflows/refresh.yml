@@ -39,6 +39,8 @@ jobs:
             exit 0
           fi
           export REGISTRY_CONTRACT_ID=$(jq -er .registry.contract_id deployments/testnet.json)
+          EXPECTED_PUBLISHER=$(jq -er '.registry.signers[0]' deployments/testnet.json)
+          export EXPECTED_PUBLISHER
           uv run --locked --offline --package stellar-lense-core --extra chain python -m pipeline publish
           echo "published=true" >> "$GITHUB_OUTPUT"
       - name: Verify every testnet pair
