@@ -1,19 +1,7 @@
 const SIGNALS = [
-  {
-    step: "01",
-    title: "Benford's Law",
-    body: "Natural transaction volumes follow a predictable distribution of leading digits. Fabricated volume doesn't — so the deviation itself is a signal, before any model gets involved.",
-  },
-  {
-    step: "02",
-    title: "ML ensemble",
-    body: "A Random Forest, XGBoost, and LightGBM ensemble trained on labeled wash-trading patterns layers a learned signal on top of the statistical one.",
-  },
-  {
-    step: "03",
-    title: "Ring detection",
-    body: "Wash trading is rarely one wallet. Circular fund flows between colluding wallets show up as rings in the trade graph — patterns a single wallet's statistics alone would miss.",
-  },
+  {step: "01", title: "Market coverage", body: "Horizon supplies trades for selected issuer-qualified pairs. The default window is 24 hours with at least five trades per wallet."},
+  {step: "02", title: "Trade patterns", body: "Look for repeated counterparties, quick reversals and clustered activity. Ordinary market makers can exhibit similar patterns."},
+  {step: "03", title: "Leading digits", body: "With at least 30 observations, compare leading digits with Benford’s distribution. Asset pricing and lot sizes can also explain deviations."},
 ];
 
 export function HowItWorks() {
@@ -36,9 +24,9 @@ export function HowItWorks() {
         </div>
 
         <p className="mt-10 max-w-2xl border-t border-border pt-6 text-body-sm text-muted">
-          All three combine into a single 0–100 risk score, submitted
-          on-chain to a Soroban contract — queryable by any wallet, dApp,
-          or contract without trusting a centralized API.
+          A score from 0 to 100 helps prioritize review. It cannot establish
+          misconduct. The testnet registry records publisher reports and
+          their timestamps. <a className="text-accent underline" href="https://github.com/Stellar-lens/Stellar-Lense">Inspect the scoring code</a>
         </p>
       </div>
     </section>

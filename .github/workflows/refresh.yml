@@ -1,0 +1,46 @@
+name: Stellar market refresh
+on:
+  schedule:
+    - cron: "31 1,13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: stellar-testnet-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'Stellar-lens/Stellar-Lense' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      DB_PATH: /tmp/market.sqlite
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Compute off-chain scores from public Horizon data
+        run: uv run --locked --package stellar-lense-core --extra chain python -m pipeline run
+      - name: Verify coverage before any publication
+        run: uv run --locked --package stellar-lense-core --extra chain python -m pipeline healthcheck
+      - name: Write aggregate evidence
+        run: uv run --locked --package stellar-lense-core --extra chain python scripts/market_report.py >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish aggregates when the testnet signer is configured
+        id: publish
+        env:
+          PUBLISHER_SECRET: ${{ secrets.PUBLISHER_SECRET }}
+          PUBLISH_TOP_K: '0'
+        run: |
+          if [ -z "$PUBLISHER_SECRET" ]; then
+            echo "::warning::No signer configured. Only the off-chain report was generated."
+            exit 0
+          fi
+          export REGISTRY_CONTRACT_ID=$(jq -er .registry.contract_id deployments/testnet.json)
+          uv run --locked --offline --package stellar-lense-core --extra chain python -m pipeline publish
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      - name: Verify every testnet pair
+        if: steps.publish.outputs.published == 'true'
+        run: uv run --locked --package stellar-lense-core --extra chain python contracts/soroban/deploy/check_testnet.py

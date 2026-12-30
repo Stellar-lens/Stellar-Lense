@@ -4,7 +4,7 @@ import { getPairScores } from "@/lib/api";
 import {
   formatFeatureName,
   isFlagged,
-  pairIssuer,
+  pairIssuers,
   pairSymbol,
   shortenWallet,
 } from "@/lib/format";
@@ -48,13 +48,21 @@ export default async function AssetDetailPage({
 
       <div className="mt-2 flex items-baseline gap-3">
         <h1 className="text-h3 text-text">{pairSymbol(pair)}</h1>
-        {pairIssuer(pair) && (
-          <span className="text-label text-muted">
-            {shortenWallet(pairIssuer(pair)!)}
+        {pairIssuers(pair).map((issuer) => (
+          <span key={issuer} className="text-label text-muted">
+            <a className="underline" href={`https://stellar.expert/explorer/public/account/${issuer}`}>{shortenWallet(issuer)}</a>
           </span>
-        )}
+        ))}
       </div>
 
+      <form className="mt-4 flex flex-wrap gap-3">
+        <input className="min-w-0 grow rounded border border-border bg-surface p-2 text-text" aria-label="Wallet address" name="wallet" defaultValue={selectedWallet} placeholder="Find a scored wallet on this pair" />
+        <button className="rounded bg-accent px-4 py-2 text-bg">Find wallet</button>
+      </form>
+      {selectedWallet && selectedWallet !== active.wallet && (
+        <p role="alert">No match in this sample. Showing the highest score instead.</p>
+      )}
+      <p className="mt-2 text-body-sm text-muted">The API flags scores from 50 for review. The testnet contract defaults to 70. Neither threshold establishes misconduct.</p>
       <dl className="mt-5 grid grid-cols-4 gap-5 border-b border-border pb-5">
         <div>
           <dt className="text-label text-muted">Avg score</dt>
@@ -78,16 +86,16 @@ export default async function AssetDetailPage({
         </div>
       </dl>
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6">
+      <div className="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
           <h2 className="text-label text-text">Wallets</h2>
-          <table className="mt-2 w-full border-collapse text-left">
+          <div className="overflow-x-auto"><table className="mt-2 w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-border text-label text-muted">
                 <th className="py-2 pr-4 font-normal">Wallet</th>
                 <th className="py-2 pr-4 text-right font-normal">Score</th>
                 <th className="py-2 pr-4 text-right font-normal">Benford</th>
-                <th className="py-2 text-right font-normal">Confidence</th>
+                <th className="py-2 text-right font-normal">Trades</th>
               </tr>
             </thead>
             <tbody>
@@ -112,15 +120,19 @@ export default async function AssetDetailPage({
                     <ScoreBadge score={s.score} />
                   </td>
                   <td className="py-2.5 pr-4 text-right text-label text-muted">
-                    {s.benford_flag ? "non-conforming" : "conforming"}
+                    {!s.benford.sufficient_sample
+                      ? "n/a"
+                      : s.benford_flag
+                        ? "non-conforming"
+                        : "conforming"}
                   </td>
                   <td className="py-2.5 text-right text-data-base text-muted">
-                    {s.confidence.toFixed(0)}%
+                    {s.trade_count}
                   </td>
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
 
         <div>
@@ -131,20 +143,16 @@ export default async function AssetDetailPage({
             </span>
           </div>
 
-          {active.shap ? (
-            <div className="mt-3">
-              <ShapBars shap={active.shap} />
-              <p className="mt-3 text-body-sm text-muted">
-                SHAP attribution toward the wash-trading classification.
-                Positive values pushed this wallet&apos;s score up.
-              </p>
-            </div>
-          ) : (
-            <p className="mt-3 text-body-sm text-muted">
-              No trained model attribution available for this wallet;
-              scored on the Benford + heuristic fallback path.
-            </p>
-          )}
+          <p className="mt-2 break-all text-body-sm text-muted">{active.wallet}</p>
+          {active.points ? (
+            <dl className="mt-3 text-body-sm">
+              {Object.entries(active.points).map(([name, value]) => (
+                <div key={name} className="flex justify-between gap-4">
+                  <dt>{formatFeatureName(name)}</dt><dd>{value.toFixed(2)} pts</dd>
+                </div>
+              ))}
+            </dl>
+          ) : active.shap ? <ShapBars shap={active.shap} /> : <p>Model explanation unavailable.</p>}
 
           <div className="mt-5 border-t border-border pt-3">
             <h3 className="text-label text-text">Benford&apos;s Law</h3>
@@ -165,6 +173,11 @@ export default async function AssetDetailPage({
                 <dt className="text-label text-muted">Sample</dt>
                 <dd className="mt-1 text-data-base text-text">
                   {active.benford.sample_size}
+                  {!active.benford.sufficient_sample && (
+                    <span className="ml-1 text-label text-muted">
+                      (30 needed for the digit test)
+                    </span>
+                  )}
                 </dd>
               </div>
             </div>

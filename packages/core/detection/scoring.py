@@ -114,10 +114,17 @@ def benford_report(amounts: list[float]) -> dict[str, Any]:
     }
 
 
+def contributions(features, benford):
+    points = {name: weight * features[name] for name, weight in HEURISTIC_WEIGHTS.items()}
+    points["benford_mad"] = (
+        min(benford["mad"] * BENFORD_WEIGHT, BENFORD_MAX_CONTRIBUTION)
+        if benford["sufficient_sample"] else 0.0
+    )
+    return points
+
+
 def heuristic_score(features: dict[str, float], benford: dict[str, Any]) -> int:
-    raw = sum(weight * features[name] for name, weight in HEURISTIC_WEIGHTS.items())
-    if benford["sufficient_sample"]:
-        raw += min(benford["mad"] * BENFORD_WEIGHT, BENFORD_MAX_CONTRIBUTION)
+    raw = sum(contributions(features, benford).values())
     return int(round(min(max(raw, 0.0), 100.0)))
 
 
@@ -170,8 +177,8 @@ def score_wallet(
         "model": model_info,
         "benford_flag": benford["non_conforming"],
         "ml_flag": method == "ml" and score >= settings.risk_score_threshold,
-        # Confidence grows with evidence: 40 at one trade, capped at 100.
-        "confidence": round(min(100.0, 40.0 + trade_count), 1) if trade_count else 0.0,
+        # Legacy numeric wire slot. Zero means uncalibrated, including for synthetic ML.
+        "confidence": 0.0,
         "trade_count": trade_count,
         "as_of": as_of,
         "features": features,
